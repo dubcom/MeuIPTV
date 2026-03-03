@@ -1,4 +1,4 @@
-import { Search, Home, Tv, Film, PlayCircle, Library, Settings } from 'lucide-react';
+import { Search, Home, Tv, Film, PlayCircle, Library, Settings, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 
 export default function Sidebar() {
@@ -9,6 +9,7 @@ export default function Sidebar() {
         { icon: Film, label: 'Movies', href: '/movies' },
         { icon: PlayCircle, label: 'Series', href: '/series' },
         { icon: Library, label: 'My List', href: '/library' },
+        { icon: RefreshCw, label: 'Sources', href: '/sources' },
     ];
 
     return (

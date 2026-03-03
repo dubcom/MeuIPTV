@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import MediaGrid from '@/components/MediaGrid';
+import CategoryBar from '@/components/CategoryBar';
 import { m3uService } from '@/services/m3u-service';
 import styles from './series.module.css';
 
@@ -12,40 +13,30 @@ function SeriesContent() {
     const searchParams = useSearchParams();
 
     const urlSearch = searchParams.get('q') || '';
+    const urlCat = searchParams.get('cat') || null;
 
     const [page, setPage] = useState(0);
     const [series, setSeries] = useState<any[]>([]);
     const [totalCount, setTotalCount] = useState(0);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState(urlSearch);
+    const [category, setCategory] = useState<string | null>(urlCat);
     const [hasMore, setHasMore] = useState(true);
-    const [seenNames, setSeenNames] = useState<Set<string>>(new Set());
 
-    const loadSeries = useCallback(async (pageNum: number, searchQuery: string, isAppend: boolean = false) => {
-        if (loading) return;
+    const loadSeries = useCallback(async (pageNum: number, searchQuery: string, isAppend: boolean = false, cat?: string | null) => {
+        if (loading && !isAppend) return;
 
         try {
             setLoading(true);
-            const PAGE_SIZE = 100;
-            const { data, count } = await m3uService.fetchMedia('series', pageNum, PAGE_SIZE, searchQuery);
-
-            const newItems: any[] = [];
-            const newSeen = isAppend ? new Set(seenNames) : new Set<string>();
-
-            data?.forEach(item => {
-                const normalized = m3uService.normalizeSeriesName(item.name);
-                if (!newSeen.has(normalized)) {
-                    newSeen.add(normalized);
-                    newItems.push(item);
-                }
+            const PAGE_SIZE = 48;
+            const { data, count } = await m3uService.fetchMedia('series', pageNum, PAGE_SIZE, searchQuery, {
+                category: cat || undefined
             });
 
             if (isAppend) {
-                setSeries(prev => [...prev, ...newItems]);
-                setSeenNames(newSeen);
+                setSeries(prev => [...prev, ...(data || [])]);
             } else {
-                setSeries(newItems);
-                setSeenNames(newSeen);
+                setSeries(data || []);
             }
 
             setTotalCount(count || 0);
@@ -55,30 +46,47 @@ function SeriesContent() {
             if (searchQuery) params.set('q', searchQuery);
             else params.delete('q');
 
+            if (cat) params.set('cat', cat);
+            else params.delete('cat');
+
             router.push(`/series?${params.toString()}`, { scroll: false });
         } catch (error) {
             console.error('Error loading series:', error);
         } finally {
             setLoading(false);
         }
-    }, [router, searchParams, loading, seenNames]);
+    }, [router, searchParams, loading]);
 
     useEffect(() => {
         setPage(0);
-        loadSeries(0, search, false);
-    }, [search]);
+        loadSeries(0, search, false, category);
+    }, [search, category]);
+
+    // Handle internal search/category change from URL
+    useEffect(() => {
+        const q = searchParams.get('q') || '';
+        const c = searchParams.get('cat') || null;
+        if (q !== search) setSearch(q);
+        if (c !== category) setCategory(c);
+    }, [searchParams]);
 
     const handleSearch = (query: string) => {
         setSearch(query);
+    };
+
+    const handleCategorySelect = (cat: string | null) => {
+        setCategory(cat);
     };
 
     const handleLoadMore = () => {
         if (!loading && hasMore) {
             const nextPage = page + 1;
             setPage(nextPage);
-            loadSeries(nextPage, search, true);
+            loadSeries(nextPage, search, true, category);
         }
     };
+
+    const seriesCategories = ['Netflix', 'HBO', 'Prime Video', 'Disney+', 'Paramount+', 'Globoplay', 'Drama', 'Ação', 'Comédia', 'Documentário'];
 
     return (
         <main className={styles.container}>
@@ -88,12 +96,18 @@ function SeriesContent() {
                     <h1>Séries <small>({totalCount.toLocaleString()})</small></h1>
                 </div>
 
+                <CategoryBar
+                    categories={seriesCategories}
+                    selected={category}
+                    onSelect={handleCategorySelect}
+                />
+
                 <MediaGrid
                     items={series}
                     loading={loading}
                     totalCount={totalCount}
                     onEndReached={handleLoadMore}
-                    onItemClick={(item) => router.push(`/media/${item.id}`)}
+                    onItemClick={(item) => router.push(`/series/${item.id}`)}
                 />
             </div>
         </main>

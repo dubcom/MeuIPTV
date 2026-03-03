@@ -63,7 +63,7 @@ export default function MediaDetailPage({ params }: { params: { id: string } }) 
             <div className={styles.backdrop}>
                 <img
                     src={media.logo_url || 'https://images.unsplash.com/photo-1542204111-99af9311394a?q=80&w=1974&auto=format&fit=crop'}
-                    alt={media.name}
+                    alt={m3uService.normalizeMediaName(media.name)}
                     className={styles.backdropImg}
                 />
                 <div className={styles.overlay} />
@@ -72,7 +72,7 @@ export default function MediaDetailPage({ params }: { params: { id: string } }) 
             <main className={styles.content}>
                 <div className={styles.headerInfo}>
                     <p className={styles.subtext}>Você está assistindo</p>
-                    <h1 className={styles.title}>{media.name}</h1>
+                    <h1 className={styles.title}>{m3uService.normalizeMediaName(media.name)}</h1>
                     <p className={styles.shortDesc}>
                         {media.group_title} • Disponível agora em alta definição.
                         Aproveite a melhor experiência de streaming com IBO Smarters.
@@ -154,11 +154,11 @@ export default function MediaDetailPage({ params }: { params: { id: string } }) 
                                         className={`${styles.episodeCard} ${ep.id === media.id ? styles.currentEpisode : ''}`}
                                     >
                                         <div className={styles.epLogo}>
-                                            <img src={ep.logo_url || media.logo_url} alt={ep.name} />
+                                            <img src={ep.logo_url || media.logo_url} alt={m3uService.normalizeMediaName(ep.name)} />
                                             {ep.id === media.id && <div className={styles.playingIndicator}>Tocando</div>}
                                         </div>
                                         <div className={styles.epInfo}>
-                                            <h3>{ep.name}</h3>
+                                            <h3>{m3uService.normalizeMediaName(ep.name)}</h3>
                                             <p>{media.group_title || 'Série'}</p>
                                         </div>
                                     </Link>
@@ -187,7 +187,7 @@ export default function MediaDetailPage({ params }: { params: { id: string } }) 
                                             )}
                                         </div>
                                         <div className={styles.actorInfo}>
-                                            <p className={styles.actorName}>{actor.name}</p>
+                                            <p className={styles.actorName}>{m3uService.normalizeMediaName(actor.name)}</p>
                                             <p className={styles.actorRole}>{actor.role}</p>
                                         </div>
                                     </div>

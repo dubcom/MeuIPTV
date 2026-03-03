@@ -19,33 +19,52 @@ export default function TizenRemoteHandler() {
 
             switch (keyCode) {
                 case 10009: // Tizen Return/Back button
+                case 10182: // Exit button
                     e.preventDefault();
                     if (pathname === '/') {
                         // On home page, maybe ask to exit or do nothing
-                        console.log('[Tizen] Home page back button - ignored or exit app');
                     } else {
                         router.back();
                     }
                     break;
 
-                case 13: // Enter/OK
-                    // Normal behavior usually works, but we can override if needed
-                    break;
-
                 case 415: // MediaPlay
                 case 19:  // MediaPause
                 case 10252: // MediaPlayPause
-                    // Custom logic for playback if needed
+                    // Playback handling usually done in VideoPlayer.tsx via 'mediaPlayPause' key
                     break;
 
-                // Add more keys as needed (Color keys: 403, 404, 405, 406)
+                case 427: // ChannelUp
+                case 428: // ChannelDown
+                    // Future implementation: cycle channels
+                    break;
+
+                case 37: // ArrowLeft
+                case 38: // ArrowUp
+                case 39: // ArrowRight
+                case 40: // ArrowDown
+                case 13: // Enter/OK
+                    // D-pad navigation - already handled by browser focus in most cases
+                    break;
             }
         };
 
         window.addEventListener('keydown', handleKeyDown);
 
-        // Register keys if we were using the Tizen API directly (WEBOS/TIZEN specific)
-        // tizen.tvinputdevice.registerKey('MediaPlayPause');
+        // Required for Tizen to receive these keys
+        const tizen = (window as any).tizen;
+        if (tizen && tizen.tvinputdevice) {
+            try {
+                tizen.tvinputdevice.registerKey('MediaPlay');
+                tizen.tvinputdevice.registerKey('MediaPause');
+                tizen.tvinputdevice.registerKey('MediaPlayPause');
+                tizen.tvinputdevice.registerKey('MediaStop');
+                tizen.tvinputdevice.registerKey('MediaRewind');
+                tizen.tvinputdevice.registerKey('MediaFastForward');
+            } catch (err) {
+                console.error('Failed to register Tizen keys', err);
+            }
+        }
 
         return () => {
             window.removeEventListener('keydown', handleKeyDown);

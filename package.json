@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:tizen": "BUILD_TIZEN=true next build && node scripts/prepare-tizen.js",
     "start": "next start",
     "lint": "next lint"
   },

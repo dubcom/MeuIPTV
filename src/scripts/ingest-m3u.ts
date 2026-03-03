@@ -16,20 +16,30 @@ if (!supabaseUrl || !supabaseKey) {
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+const M3U_URL = 'https://vizi.streclouxd.lat/get.php?username=Liliamvarjao&password=998209856lmj&type=m3u_plus&output=ts';
 const M3U_FILE = 'playlist_Liliamvarjao_plus.m3u';
 const BATCH_SIZE = 1000;
 
 async function ingest() {
-    console.log(`Starting ingestion of ${M3U_FILE}...`);
+    console.log(`Starting ingestion...`);
 
-    if (!fs.existsSync(M3U_FILE)) {
-        console.error(`File ${M3U_FILE} not found!`);
+    let input: any;
+    if (M3U_URL) {
+        console.log(`Fetching from URL: ${M3U_URL}`);
+        const response = await fetch(M3U_URL);
+        if (!response.body) throw new Error('Failed to fetch M3U');
+        // @ts-ignore
+        input = response.body;
+    } else if (fs.existsSync(M3U_FILE)) {
+        console.log(`Reading from local file: ${M3U_FILE}`);
+        input = fs.createReadStream(M3U_FILE);
+    } else {
+        console.error(`No source found!`);
         return;
     }
 
-    const fileStream = fs.createReadStream(M3U_FILE);
     const rl = readline.createInterface({
-        input: fileStream,
+        input: input,
         crlfDelay: Infinity
     });
 
@@ -46,28 +56,59 @@ async function ingest() {
             const groupMatch = trimmedLine.match(/group-title="(.*?)"/)?.[1] || 'Uncategorized';
             const logo = trimmedLine.match(/tvg-logo="(.*?)"/)?.[1] || '';
 
-            // Smart Categorization logic
-            let type = 'movie';
-            const groupLower = groupMatch.toLowerCase();
-
-            if (groupLower.includes('series') || groupLower.includes('série') || groupLower.includes('temporada')) {
-                type = 'series';
-            } else if (groupLower.includes('tv ao vivo') || groupLower.includes('canais') || groupLower.includes('live') || groupLower.includes('hd') || groupLower.includes('fhd')) {
-                if (!groupLower.includes('filmes') && !groupLower.includes('movies')) {
-                    type = 'live';
-                }
-            } else if (groupLower.includes('adultos') || groupLower.includes('xxx')) {
-                type = 'movie';
-            }
-
             currentItem = {
                 name,
                 group_title: groupMatch,
-                logo_url: logo,
-                type
+                logo_url: logo
             };
         } else if (!trimmedLine.startsWith('#') && currentItem) {
             currentItem.media_url = trimmedLine;
+
+            // Improved Categorization logic (Declassified movies vs live)
+            const gl = currentItem.group_title.toLowerCase();
+            const nl = currentItem.name.toLowerCase();
+            const ul = currentItem.media_url.toLowerCase();
+
+            // 1. Live TV specific markers
+            const isLiveUrl = ul.includes('/live/') ||
+                ul.includes('/play/') ||
+                ul.includes('/ts/') ||
+                ul.endsWith('.m3u8') ||
+                (ul.endsWith('.ts') && !gl.includes('filmes') && !gl.includes('movies'));
+
+            const isLiveGroup = gl.includes('canais') ||
+                gl.includes('live tv') ||
+                gl.includes('jornalismo') ||
+                gl.includes('esportes') ||
+                gl.includes('ufc') ||
+                gl.includes('combate') ||
+                gl.includes('lutas') ||
+                gl.includes('religioso') ||
+                gl.includes('variedades') ||
+                gl.includes('jornal') ||
+                gl.includes('noticias') ||
+                gl.includes('kids tv') ||
+                gl.includes('24h') ||
+                gl.includes('abertos');
+
+            // 2. Series specific markers
+            const isSeriesPattern = /s\d{1,2}e\d{1,2}/i.test(currentItem.name) || /t\d{1,2}e\d{1,2}/i.test(currentItem.name);
+            const isSeriesGroup = (gl.includes('series') || gl.includes('séries') || gl.includes('temporada')) && !isLiveGroup;
+
+            // 3. Movie specific markers
+            const isMovieUrl = ul.includes('/movie/') || ul.endsWith('.mp4') || ul.endsWith('.mkv');
+            const isMovieGroup = gl.includes('filmes') || gl.includes('cinema');
+
+            if (isLiveUrl || isLiveGroup) {
+                currentItem.type = 'live';
+            } else if (isSeriesPattern || isSeriesGroup) {
+                currentItem.type = 'series';
+            } else if (isMovieUrl || isMovieGroup) {
+                currentItem.type = 'movie';
+            } else {
+                currentItem.type = 'movie'; // Default fallback
+            }
+
             items.push(currentItem);
             currentItem = null;
             totalProcessed++;

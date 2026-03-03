@@ -2,6 +2,7 @@
 
 import { VirtuosoGrid } from 'react-virtuoso';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { m3uService } from '@/services/m3u-service';
 import styles from './MediaGrid.module.css';
 
 interface MediaItem {
@@ -9,6 +10,7 @@ interface MediaItem {
     name: string;
     logo_url: string;
     group_title?: string;
+    is_legendado?: boolean;
 }
 
 interface MediaGridProps {
@@ -45,8 +47,8 @@ export default function MediaGrid({
                     itemClassName={styles.itemWrapper}
                     itemContent={(index) => {
                         const item = items[index];
-                        const hasSubtitles = /\[L\]/i.test(item.name || '');
-                        const displayName = (item.name || '').replace(/\[L\]/gi, '').trim();
+                        const hasSubtitles = item.is_legendado || /\[L\]|\[LEG\]|\[LEGENDADO\]/i.test(item.name || '');
+                        const displayName = m3uService.normalizeMediaName(item.name || '');
 
                         return (
                             <div className={styles.card} onClick={() => onItemClick(item)}>

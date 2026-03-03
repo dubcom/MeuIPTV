@@ -1,15 +1,19 @@
 .container {
+    width: 100%;
     min-height: 100vh;
-    width: 100vw;
-    background: #141414;
+    background: #050505;
     color: #fff;
     display: flex;
     flex-direction: column;
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
 }
 
 .header {
+    width: 100%;
     padding: 20px 60px;
+    z-index: 10;
 }
 
 .logo {
@@ -22,38 +26,43 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    padding-bottom: 50px;
+    z-index: 1;
+    text-align: center;
+    padding: 40px 20px;
 }
 
 .main h1 {
-    font-size: 3.5rem;
-    font-weight: 500;
-    margin-bottom: 30px;
+    font-size: 48px;
+    font-weight: 700;
+    margin-bottom: 50px;
+    letter-spacing: -1px;
 }
 
 .profileGrid {
     display: flex;
-    gap: 2rem;
-    margin-bottom: 50px;
     flex-wrap: wrap;
     justify-content: center;
+    gap: 32px;
+    max-width: 1000px;
 }
 
 .profileCard {
-    width: 150px;
     display: flex;
     flex-direction: column;
     align-items: center;
+    gap: 16px;
     cursor: pointer;
+    transition: all 0.3s ease;
 }
 
 .avatarWrapper {
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: 4px;
+    width: 160px;
+    height: 160px;
+    border-radius: 12px;
     overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
     border: 3px solid transparent;
-    transition: border-color 0.2s;
+    transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
 .avatar {
@@ -62,52 +71,129 @@
     object-fit: cover;
 }
 
-.addProfile {
-    width: 100%;
-    aspect-ratio: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: rgba(0, 0, 0, 0.2);
-    color: #737373;
-    transition: background 0.2s, color 0.2s;
-    border-radius: 4px;
-}
-
 .profileCard:hover .avatarWrapper {
     border-color: #fff;
-}
-
-.profileCard:hover .addProfile {
-    background: #fff;
-    color: #333;
-}
-
-.name {
-    margin-top: 15px;
-    color: #808080;
-    font-size: 1.2rem;
-    transition: color 0.2s;
+    transform: scale(1.05);
+    box-shadow: 0 0 40px rgba(255, 255, 255, 0.1);
 }
 
 .profileCard:hover .name {
     color: #fff;
 }
 
+.name {
+    font-size: 20px;
+    color: #a0a0a0;
+    transition: color 0.3s ease;
+}
+
+.addProfile {
+    width: 160px;
+    height: 160px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 12px;
+    color: #555;
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    transition: all 0.3s ease;
+}
+
+.profileCard:hover .addProfile {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border-color: #fff;
+}
+
 .manageButton {
+    margin-top: 80px;
     background: transparent;
-    border: 1px solid #808080;
-    color: #808080;
-    padding: 0.5em 1.5em;
-    font-size: 1.2rem;
-    text-transform: uppercase;
+    border: 1px solid #737373;
+    color: #737373;
+    padding: 12px 30px;
+    font-size: 16px;
     letter-spacing: 2px;
+    text-transform: uppercase;
     cursor: pointer;
-    transition: border-color 0.2s, color 0.2s;
-    border-radius: 4px;
+    transition: all 0.3s ease;
 }
 
 .manageButton:hover {
     border-color: #fff;
     color: #fff;
+}
+
+/* Modal Styles */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.3s ease;
+}
+
+.modalContent {
+    background: #141414;
+    padding: 40px;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 500px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.modalHeader h2 {
+    font-size: 24px;
+    margin-bottom: 24px;
+}
+
+.modalBody input {
+    width: 100%;
+    padding: 16px;
+    background: #333;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 16px;
+    margin-bottom: 24px;
+}
+
+.modalFooter {
+    display: flex;
+    gap: 16px;
+}
+
+.primaryButton {
+    flex: 1;
+    padding: 14px;
+    background: #fff;
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.secondaryButton {
+    flex: 1;
+    padding: 14px;
+    background: transparent;
+    color: #fff;
+    border: 1px solid #737373;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }

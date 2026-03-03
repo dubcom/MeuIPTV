@@ -1,14 +1,19 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Play, Pause, RotateCcw, RotateCw, Languages, Subtitles, X, Loader2, Volume2, VolumeX, Maximize, Minimize, ArrowLeft } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Play, Pause, RotateCcw, RotateCw, Languages, Subtitles, X, Loader2, Volume2, VolumeX, Maximize, Minimize, ArrowLeft, AlertCircle } from 'lucide-react';
 import styles from './player.module.css';
 import Link from 'next/link';
 import { m3uService } from '@/services/m3u-service';
 
 export default function PlayerPage({ params }: { params: { id: string } }) {
+    const router = useRouter();
     const [media, setMedia] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [isBuffering, setIsBuffering] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [bufferProgress, setBufferProgress] = useState(0);
     const [isPlaying, setIsPlaying] = useState(true);
     const [showControls, setShowControls] = useState(true);
     const [volume, setVolume] = useState(1);
@@ -26,30 +31,55 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-    useEffect(() => {
-        async function loadMedia() {
-            try {
-                const data = await m3uService.fetchMediaById(params.id);
-                setMedia(data);
-                await m3uService.addToHistory(params.id);
+    async function loadMedia() {
+        setLoading(true);
+        setError(null);
+        try {
+            const [mediaData, settings] = await Promise.all([
+                m3uService.fetchMediaById(params.id),
+                m3uService.fetchUserSettings()
+            ]);
 
-                // Auto-search subtitles if [L] is present
-                if (data && /\[L\]/i.test(data.name)) {
-                    try {
-                        const subsData = await m3uService.searchSubtitles(data.name);
-                        if (subsData && subsData.data) {
-                            setSubtitles(subsData.data);
-                        }
-                    } catch (err) {
-                        console.error('Error searching subtitles:', err);
-                    }
-                }
-            } catch (error) {
-                console.error('Error loading media for player:', error);
-            } finally {
+            if (!mediaData) {
+                setError('Arquivo não encontrado no banco de dados.');
                 setLoading(false);
+                return;
             }
+
+            // Apply stream format preference if applicable
+            let finalUrl = mediaData.media_url;
+            if (settings?.stream_format && settings.stream_format !== 'Default') {
+                const requestedFormat = settings.stream_format.toLowerCase(); // 'ts' or 'm3u8'
+                if (finalUrl.includes('.m3u8') && requestedFormat === 'ts') {
+                    finalUrl = finalUrl.replace('.m3u8', '.ts');
+                } else if (finalUrl.includes('.ts') && requestedFormat === 'm3u8') {
+                    finalUrl = finalUrl.replace('.ts', '.m3u8');
+                }
+            }
+
+            setMedia({ ...mediaData, media_url: finalUrl });
+            await m3uService.addToHistory(params.id);
+
+            // Auto-search subtitles if [L] or other tags are present
+            if (mediaData) {
+                try {
+                    const subsData = await m3uService.searchSubtitles(mediaData.id, mediaData.name);
+                    if (subsData && subsData.data) {
+                        setSubtitles(subsData.data);
+                    }
+                } catch (err) {
+                    console.error('Error searching subtitles:', err);
+                }
+            }
+        } catch (err) {
+            console.error('Error loading media for player:', err);
+            setError('Erro ao carregar informações da mídia.');
+        } finally {
+            setLoading(false);
         }
+    }
+
+    useEffect(() => {
         loadMedia();
 
         const timer = setInterval(() => {
@@ -57,7 +87,6 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
             setClock(now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
         }, 1000);
 
-        // Auto-hide controls initial setup
         resetControlsTimeout();
 
         return () => {
@@ -70,7 +99,7 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
         if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
         setShowControls(true);
         controlsTimeoutRef.current = setTimeout(() => {
-            if (isPlaying) setShowControls(false);
+            if (isPlaying && !isBuffering) setShowControls(false);
         }, 3000);
     };
 
@@ -79,6 +108,7 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
     };
 
     const formatTime = (seconds: number) => {
+        if (isNaN(seconds)) return '0:00';
         const h = Math.floor(seconds / 3600);
         const m = Math.floor((seconds % 3600) / 60);
         const s = Math.floor(seconds % 60);
@@ -93,7 +123,7 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
                 setShowControls(true);
                 if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
             } else {
-                videoRef.current.play();
+                videoRef.current.play().catch(() => { });
                 resetControlsTimeout();
             }
             setIsPlaying(!isPlaying);
@@ -105,7 +135,7 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
             const current = videoRef.current.currentTime;
             const duration = videoRef.current.duration;
             const prog = (current / duration) * 100;
-            setProgress(prog);
+            setProgress(prog || 0);
             setCurrentTime(formatTime(current));
         }
     };
@@ -114,6 +144,28 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
         if (videoRef.current) {
             setDurationText(formatTime(videoRef.current.duration));
         }
+    };
+
+    const handleWaiting = () => setIsBuffering(true);
+    const handlePlaying = () => {
+        setIsBuffering(false);
+        setIsPlaying(true);
+    };
+
+    const handleProgress = () => {
+        if (videoRef.current && videoRef.current.buffered.length > 0) {
+            const bufferedEnd = videoRef.current.buffered.end(videoRef.current.buffered.length - 1);
+            const duration = videoRef.current.duration;
+            if (duration > 0) {
+                setBufferProgress(Math.round((bufferedEnd / duration) * 100));
+            }
+        }
+    };
+
+    const handleVideoError = () => {
+        console.error('Video element error');
+        setError('Ocorreu um erro ao carregar o vídeo. Pode ser um problema temporário com o servidor de streaming ou o formato do vídeo não é suportado.');
+        setIsBuffering(false);
     };
 
     const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -143,10 +195,10 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
 
     const toggleFullscreen = () => {
         if (!document.fullscreenElement) {
-            containerRef.current?.requestFullscreen();
+            containerRef.current?.requestFullscreen().catch(() => { });
             setIsFullscreen(true);
         } else {
-            document.exitFullscreen();
+            document.exitFullscreen().catch(() => { });
             setIsFullscreen(false);
         }
     };
@@ -155,7 +207,6 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
         try {
             const downloadData = await m3uService.downloadSubtitle(sub.attributes.files[0].file_id);
             if (downloadData && downloadData.link) {
-                // Remove existing tracks
                 if (videoRef.current) {
                     const tracks = videoRef.current.querySelectorAll('track');
                     tracks.forEach(t => t.remove());
@@ -170,8 +221,6 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
 
                     setActiveSubtitle(sub.id);
                     setShowSubtitlesMenu(false);
-
-                    // Force the track to show
                     track.track.mode = 'showing';
                 }
             }
@@ -191,12 +240,19 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
         );
     }
 
-    if (!media) {
+    const normalizedName = media ? m3uService.normalizeMediaName(media.name) : '';
+
+    if (error) {
         return (
             <div className={styles.playerContainer}>
-                <div className={styles.loadingOverlay}>
-                    <h2>Erro ao carregar vídeo</h2>
-                    <Link href="/movies" className={styles.closeBtn}>Voltar</Link>
+                <div className={styles.errorOverlay}>
+                    <AlertCircle className={styles.errorIcon} size={64} />
+                    <h2>Oops! Não conseguimos reproduzir</h2>
+                    <p style={{ maxWidth: '500px', margin: '1rem 0', opacity: 0.8 }}>{error}</p>
+                    <div style={{ display: 'flex', gap: '1rem' }}>
+                        <button className={styles.retryBtn} onClick={loadMedia}>Tentar Novamente</button>
+                        <button className={styles.retryBtn} onClick={() => router.back()} style={{ background: 'rgba(255,255,255,0.1)', color: 'white' }}>Voltar</button>
+                    </div>
                 </div>
             </div>
         );
@@ -210,37 +266,51 @@ export default function PlayerPage({ params }: { params: { id: string } }) {
         >
             <video
                 ref={videoRef}
-                src={media.media_url}
+                src={media?.media_url}
                 autoPlay
                 className={styles.videoElement}
                 onClick={togglePlay}
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
+                onWaiting={handleWaiting}
+                onPlaying={handlePlaying}
+                onProgress={handleProgress}
+                onError={handleVideoError}
                 onPlay={() => setIsPlaying(true)}
                 onPause={() => setIsPlaying(false)}
             />
 
+            {/* Buffering Indicator */}
+            {isBuffering && (
+                <div className={styles.bufferingOverlay}>
+                    <Loader2 className={styles.spinner} size={64} />
+                    <p>Buffering... {bufferProgress}%</p>
+                </div>
+            )}
+
             {/* Top UI */}
             <header className={`${styles.topBar} ${!showControls ? styles.hidden : ''}`}>
                 <div className={styles.topBarLeft}>
-                    <Link href={`/media/${params.id}`} className={styles.backBtn}>
+                    <button onClick={() => router.back()} className={styles.backBtn}>
                         <ArrowLeft size={32} />
-                    </Link>
+                    </button>
                     <div className={styles.mediaInfo}>
                         <p className={styles.subtext}>Você está assistindo</p>
-                        <h1 className={styles.title}>{media.name}</h1>
+                        <h1 className={styles.title}>{normalizedName}</h1>
                     </div>
                 </div>
                 <div className={styles.clock}>{clock}</div>
-                <Link href={`/media/${params.id}`} className={styles.closeBtn}>
+                <button onClick={() => router.back()} className={styles.closeBtn}>
                     <X size={32} />
-                </Link>
+                </button>
             </header>
 
-            {/* Center Play/Pause Overlay (Briefly shows on click) */}
-            <div className={`${styles.centerOverlay} ${!isPlaying ? styles.visible : ''}`} onClick={togglePlay}>
-                {isPlaying ? <Pause size={80} /> : <Play size={80} fill="currentColor" />}
-            </div>
+            {/* Center Play/Pause Overlay */}
+            {!isBuffering && (
+                <div className={`${styles.centerOverlay} ${!isPlaying ? styles.visible : ''}`} onClick={togglePlay}>
+                    {isPlaying ? <Pause size={80} /> : <Play size={80} fill="currentColor" />}
+                </div>
+            )}
 
             {/* Bottom UI */}
             <footer className={`${styles.bottomBar} ${!showControls ? styles.hidden : ''}`}>

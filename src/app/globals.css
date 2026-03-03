@@ -60,16 +60,17 @@ body {
   scale: 1.02;
   transition: var(--transition);
 }
+
 .nav-item:hover {
   color: #fff !important;
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
   transform: translateY(-2px);
 }
 
 .nav-item:focus {
   outline: none !important;
   color: var(--primary-orange) !important;
-  background: rgba(252, 181, 4, 0.1);
+  background: transparent;
 }
 
 /* Global Navigation Active Indicator */

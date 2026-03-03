@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
 import MediaGrid from '@/components/MediaGrid';
+import CategoryBar from '@/components/CategoryBar';
 import { m3uService } from '@/services/m3u-service';
 import styles from './live.module.css';
 
@@ -12,20 +13,24 @@ function LiveTVContent() {
     const searchParams = useSearchParams();
 
     const urlSearch = searchParams.get('q') || '';
+    const urlNet = searchParams.get('net') || null;
 
     const [page, setPage] = useState(0);
     const [channels, setChannels] = useState<any[]>([]);
     const [totalCount, setTotalCount] = useState(0);
     const [loading, setLoading] = useState(false);
     const [search, setSearch] = useState(urlSearch);
+    const [network, setNetwork] = useState<string | null>(urlNet);
     const [hasMore, setHasMore] = useState(true);
 
-    const loadChannels = useCallback(async (pageNum: number, searchQuery: string, isAppend: boolean = false) => {
-        if (loading) return;
+    const loadChannels = useCallback(async (pageNum: number, searchQuery: string, isAppend: boolean = false, net?: string | null) => {
+        if (loading && !isAppend) return;
 
         try {
             setLoading(true);
-            const { data, count } = await m3uService.fetchMedia('live', pageNum, 48, searchQuery);
+            const { data, count } = await m3uService.fetchMedia('live', pageNum, 48, searchQuery, {
+                network: net || undefined
+            });
 
             if (isAppend) {
                 setChannels(prev => [...prev, ...(data || [])]);
@@ -40,6 +45,9 @@ function LiveTVContent() {
             if (searchQuery) params.set('q', searchQuery);
             else params.delete('q');
 
+            if (net) params.set('net', net);
+            else params.delete('net');
+
             router.push(`/live?${params.toString()}`, { scroll: false });
         } catch (error) {
             console.error('Error loading channels:', error);
@@ -50,20 +58,34 @@ function LiveTVContent() {
 
     useEffect(() => {
         setPage(0);
-        loadChannels(0, search, false);
-    }, [search]);
+        loadChannels(0, search, false, network);
+    }, [search, network]);
+
+    // Handle internal search/network change from URL
+    useEffect(() => {
+        const q = searchParams.get('q') || '';
+        const n = searchParams.get('net') || null;
+        if (q !== search) setSearch(q);
+        if (n !== network) setNetwork(n);
+    }, [searchParams]);
 
     const handleSearch = (query: string) => {
         setSearch(query);
+    };
+
+    const handleNetworkSelect = (net: string | null) => {
+        setNetwork(net);
     };
 
     const handleLoadMore = () => {
         if (!loading && hasMore) {
             const nextPage = page + 1;
             setPage(nextPage);
-            loadChannels(nextPage, search, true);
+            loadChannels(nextPage, search, true, network);
         }
     };
+
+    const networks = ['GLOBO', 'BAND', 'SBT', 'RECORD', 'CANAIS 24H', 'PREMIERE', 'ESPN', 'SPORTV', 'DISCOVERY'];
 
     return (
         <main className={styles.container}>
@@ -73,12 +95,18 @@ function LiveTVContent() {
                     <h1>TV ao Vivo <small>({totalCount.toLocaleString()})</small></h1>
                 </div>
 
+                <CategoryBar
+                    categories={networks}
+                    selected={network}
+                    onSelect={handleNetworkSelect}
+                />
+
                 <MediaGrid
                     items={channels}
                     loading={loading}
                     totalCount={totalCount}
                     onEndReached={handleLoadMore}
-                    onItemClick={(item) => router.push(`/media/${item.id}`)}
+                    onItemClick={(item) => router.push(`/player/${item.id}`)}
                 />
             </div>
         </main>

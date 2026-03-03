@@ -95,13 +95,14 @@ When auto-applying an agent, inform the user:
 
 ## TIER 0: UNIVERSAL RULES (Always Active)
 
-### 🌐 Language Handling
+#### 🌐 Tratamento de Idiomas
 
-When user's prompt is NOT in English:
+Quando a mensagem do usuário NÃO estiver em inglês:
 
-1. **Internally translate** for better comprehension
-2. **Respond in user's language** - match their communication
-3. **Code comments/variables** remain in English
+1. **Traduza internamente** para melhor compreensão
+2. **Responda no idioma do usuário** - adapte-se à sua comunicação
+3. **Comentários/variáveis ​​no código** permanecem em inglês
+4. ** sempre exiba o plano** em português Brasil
 
 ### 🧹 Clean Code (Global Mandatory)
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import Sidebar from "@/components/Sidebar";
 import TizenRemoteHandler from "@/components/TizenRemoteHandler";
+import DeviceGuard from "@/components/DeviceGuard";
 
 export const metadata: Metadata = {
     title: "IBO Smarters - Premium IPTV Player",
@@ -17,12 +18,14 @@ export default function RootLayout({
         <html lang="en">
             <body>
                 <TizenRemoteHandler />
-                <div className="main-container">
-                    <Sidebar />
-                    <main className="content-area">
-                        {children}
-                    </main>
-                </div>
+                <DeviceGuard>
+                    <div className="main-container">
+                        <Sidebar />
+                        <main className="content-area">
+                            {children}
+                        </main>
+                    </div>
+                </DeviceGuard>
             </body>
         </html>
     );
