@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://yourdomain/meuPlayer" version="1.0.0" viewmodes="fullscreen">
+    <access origin="*" subdomains="true"></access>
+    <tizen:application id="XoH6p9j2uA.meuPlayer" package="XoH6p9j2uA" required_version="3.0"></tizen:application>
+    <content src="index.html"></content>
+    <feature name="http://tizen.org/feature/screen.size.all"></feature>
+    <icon src="logo.png"></icon>
+    <name>IBO Smarters Player</name>
+    <tizen:privilege name="http://tizen.org/privilege/internet"></tizen:privilege>
+    <tizen:privilege name="http://tizen.org/privilege/tv.window"></tizen:privilege>
+    <tizen:privilege name="http://tizen.org/privilege/video"></tizen:privilege>
+    <tizen:profile name="tv-samsung"></tizen:profile>
+    <tizen:setting screen-orientation="landscape" context-menu="enable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

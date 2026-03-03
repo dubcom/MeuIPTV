@@ -1,0 +1,138 @@
+.container {
+    padding: 20px;
+    background: var(--background);
+    min-height: 100vh;
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 30px;
+    padding: 0 20px;
+}
+
+.titleRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.header h1 {
+    font-size: 2.5rem;
+    background: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 0;
+}
+
+.header h1 small {
+    font-size: 1rem;
+    color: var(--text-muted);
+    -webkit-text-fill-color: var(--text-muted);
+}
+
+.syncButton {
+    background: var(--brand-gradient);
+    border: none;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.2s;
+}
+
+.syncButton:hover:not(:disabled) {
+    transform: scale(1.05);
+}
+
+.syncButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.search {
+    background: #333;
+    border: 1px solid #444;
+    padding: 12px 20px;
+    border-radius: 8px;
+    color: white;
+    width: 100%;
+    max-width: 500px;
+}
+
+.emptyState {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+    text-align: center;
+    padding: 40px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 20px;
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    margin: 20px;
+}
+
+.emptyIcon {
+    font-size: 5rem;
+    margin-bottom: 20px;
+    filter: drop-shadow(0 0 20px rgba(252, 181, 4, 0.3));
+}
+
+.emptyState h2 {
+    font-size: 2rem;
+    margin-bottom: 15px;
+}
+
+.emptyState p {
+    color: var(--text-muted);
+    max-width: 400px;
+    margin-bottom: 30px;
+    line-height: 1.6;
+}
+
+.syncButtonLarge {
+    background: var(--brand-gradient);
+    border: none;
+    color: white;
+    padding: 15px 40px;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 30px rgba(235, 48, 41, 0.3);
+}
+
+.syncButtonLarge:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(235, 48, 41, 0.4);
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin-top: 40px;
+    padding-bottom: 40px;
+}
+
+.pagination button {
+    background: #333;
+    border: 1px solid #444;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.pagination button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}

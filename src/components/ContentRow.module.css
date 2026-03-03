@@ -1,0 +1,73 @@
+.row {
+    margin-bottom: 3rem;
+    padding-left: 4rem;
+}
+
+.rowTitle {
+    color: #e5e5e5;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.list {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 1rem;
+}
+
+.list::-webkit-scrollbar {
+    display: none;
+}
+
+.card {
+    flex: 0 0 auto;
+    width: 200px;
+    height: 300px;
+    background: #141414;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.3s ease;
+    position: relative;
+}
+
+.card:hover {
+    transform: scale(1.1);
+    z-index: 10;
+}
+
+.cardImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.nBadge {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: #e50914;
+    color: #fff;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.7rem;
+    border-radius: 2px;
+}
+
+@media (max-width: 1024px) {
+    .row {
+        padding-left: 2rem;
+    }
+
+    .card {
+        width: 160px;
+        height: 240px;
+    }
+}
